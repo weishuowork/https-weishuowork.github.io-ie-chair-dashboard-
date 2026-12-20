@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#f4f6f9">
+  <title>IE Chair · 工站掃碼計時器</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/timer.css">
+</head>
+<body class="timer-page">
+
+  <!-- 尚未設定資料庫時顯示 -->
+  <section class="card t-cfg" id="cfgMissing" hidden>
+    <h2>尚未設定資料庫（js/config.js）</h2>
+    <p>請先建立自己的 Supabase 專案、執行 <code>supabase/schema.sql</code>，再把 Project URL 與 publishable key 填入 <code>js/config.js</code>，然後重新整理本頁。</p>
+    <p class="t-links"><a href="index.html" id="cfgHome">監控中心</a><a href="qrcode.html" id="cfgQr">QR 桌牌</a></p>
+  </section>
+
+  <main class="t-wrap" id="app">
+
+    <!-- 1. 工站資訊 -->
+    <section class="card t-card">
+      <div class="t-head">
+        <div class="t-badges">
+          <span class="t-badge" id="groupBadge">--</span>
+          <span class="t-badge" id="stationBadge">--</span>
+          <span class="t-badge t-mode" id="modeBadge" title="實作模式與第幾次測試由監控中心管理員統一設定，學生端僅供檢視">🔒 🧪 第 1 次測試</span>
+        </div>
+        <div class="t-head-right">
+          <span class="t-sync"><span class="t-dot"></span>即時同步中</span>
+          <a class="t-link" id="linkQr" href="qrcode.html">QR 桌牌 ❯</a>
+          <a class="t-link" id="linkHome" href="index.html">監控中心 ❯</a>
+        </div>
+      </div>
+      <div class="t-flowrow">
+        <div class="t-part"><b>🏷️ 料號：</b><span id="partNoDisplay">載入中...</span></div>
+        <div><b>📥 前置：</b><span id="feederStationListText" class="t-blue">確認中...</span></div>
+        <div><b>📤 送往：</b><span id="nextStationText" class="t-green">確認中...</span></div>
+      </div>
+    </section>
+
+    <!-- 2. 相機掃描 -->
+    <section class="card t-card t-glow" id="scannerCard">
+      <div class="t-head">
+        <div class="t-title">
+          <span>📷 相機 QR 碼掃描</span>
+          <span class="scan-badge" id="scanStatusBadge">鏡頭未啟動</span>
+        </div>
+        <div class="t-head-right">
+          <span class="t-lockbadge" title="防呆、冷卻時間與站間 WIP 上限由監控中心管理員統一設定">🔒 防呆:<span id="cooldownBadge">3</span>s｜間隔:<span id="finishCooldownBadge">4</span>s｜WIP上限:<span id="maxWipBadge">∞</span></span>
+          <button class="t-mini t-mini-blue" id="btnToggleScanner" type="button">▶ 開啟相機</button>
+        </div>
+      </div>
+
+      <div class="t-sounds">
+        <button type="button" class="t-mini" id="btnTestAudio" title="試聽本組專屬到料提示音">🔊 到料音</button>
+        <button type="button" class="t-mini t-mini-green" id="btnTestStart" title="試聽開始計時提示音">🟢 試聽開始音</button>
+        <button type="button" class="t-mini t-mini-red" id="btnTestFinish" title="試聽完工提示音">🔴 試聽結束音</button>
+      </div>
+
+      <div class="scanner-viewport-box" id="scannerViewportBox">
+        <div id="qr-reader"></div>
+        <div id="scannerResumeHint" class="t-resume" hidden>
+          <span class="t-resume-ico">🔄</span>
+          <span>畫面暫停中，點擊此處立即喚醒相機</span>
+        </div>
+      </div>
+
+      <div class="scan-tip-banner" id="scanTipBanner" hidden></div>
+
+      <div class="t-guide">🛡️ <b>掃碼防呆</b>：開工僅限相機掃碼（清脆雙短音）；達冷卻秒數後掃碼或點擊完工（過關和弦鐘聲）。</div>
+    </section>
+
+    <!-- 3. 計時與主按鈕 -->
+    <section class="card t-card t-glow" id="timerCard">
+      <div class="t-timer" id="timerDisplay">00:00.0</div>
+      <button class="t-main is-off" id="mainActionBtn" type="button" disabled>載入中...</button>
+      <div id="msg" class="t-msg">連線中...</div>
+    </section>
+
+    <!-- 4. 站前 / 站後 WIP -->
+    <section class="card t-card">
+      <div class="t-limitbar" id="stationWipLimitBar">
+        <div class="t-limit-left" id="stationWipLimitLeft">
+          <span class="t-limit-label">🛑 本站半成品 WIP 上限：</span>
+          <select id="myStationMaxWipSelect">
+            <option value="0">無限制 (∞)</option>
+            <option value="1">1 套/件 (單件流)</option>
+            <option value="2">2 套/件</option>
+            <option value="3">3 套/件</option>
+            <option value="4">4 套/件</option>
+            <option value="5">5 套/件</option>
+            <option value="6">6 套/件</option>
+            <option value="8">8 套/件</option>
+            <option value="10">10 套/件</option>
+          </select>
+        </div>
+        <span class="t-limit-note" id="stationWipLimitNote">💡 各站自行決定（僅限制前站半成品進入，零件進入不受限）</span>
+      </div>
+
+      <!-- 一般工站 -->
+      <div class="wip-grid" id="normalWipGrid">
+        <div class="wip-box wip-in">
+          <div class="wip-title" id="inTitle">📥 站前可用量</div>
+          <div class="wip-subtitle" id="inSubtitle">齊套可組裝數</div>
+          <div class="wip-counter">
+            <button class="wip-btn btn-in" id="btnMinusIn" type="button" aria-label="減少站前備料">−</button>
+            <span class="wip-val" id="wipInText">0</span>
+            <button class="wip-btn btn-in" id="btnPlusIn" type="button" aria-label="增加站前備料">+</button>
+          </div>
+        </div>
+        <div class="wip-box wip-out">
+          <div class="wip-title">📤 站後已完成</div>
+          <div class="wip-subtitle">累計完工件數 (真實產出)</div>
+          <div class="wip-counter"><span class="wip-val wip-val-out" id="wipOutText">0</span></div>
+          <div id="outBufferStatusText" class="t-outbuf">站後待領：0 件</div>
+        </div>
+      </div>
+
+      <div id="customPartBadge" class="t-custom" hidden>📦 附加配料：<span id="customPartText">--</span></div>
+
+      <!-- 混合工站（前置半成品 + 現場原生零件） -->
+      <div id="mixedWipGrid" hidden>
+        <div class="wip-grid wip-grid3">
+          <div class="wip-box wip-in">
+            <div class="wip-title">🧩 前置半成品</div>
+            <div class="wip-subtitle">組件備料 (套)</div>
+            <div class="wip-counter">
+              <button class="wip-btn btn-in" id="btnMinusSub" type="button" aria-label="減少半成品備料">−</button>
+              <span class="wip-val wip-val-sm" id="wipSubText">0</span>
+              <button class="wip-btn btn-in" id="btnPlusSub" type="button" aria-label="增加半成品備料">+</button>
+            </div>
+          </div>
+          <div class="wip-box wip-raw">
+            <div class="wip-title" id="mixedRawTitle">📦 現場原生料</div>
+            <div class="wip-subtitle" id="mixedRawSubtitle">零件庫存 (顆)</div>
+            <div class="wip-counter">
+              <button class="wip-btn btn-raw" id="btnMinusRaw" type="button" aria-label="減少零件庫存">−</button>
+              <span class="wip-val wip-val-sm" id="wipRawText">0</span>
+              <button class="wip-btn btn-raw" id="btnPlusRaw" type="button" aria-label="增加零件庫存">+</button>
+            </div>
+          </div>
+          <div class="wip-box wip-out">
+            <div class="wip-title">📤 站後已完成</div>
+            <div class="wip-subtitle">累計完工件數</div>
+            <div class="wip-counter"><span class="wip-val wip-val-sm wip-val-out" id="wipOutTextMixed">0</span></div>
+            <div id="outBufferStatusTextMixed" class="t-outbuf t-outbuf-sm">待領: 0</div>
+          </div>
+        </div>
+        <div class="t-kit">
+          <span>🟢 齊套可開工數：<b id="mixedKitCountText">0</b> 套</span>
+          <span id="mixedKitFormulaText" class="t-kit-formula">min(組件 0套, 零件 0顆)</span>
+        </div>
+      </div>
+
+      <!-- 前置工站齊套狀態 -->
+      <div id="feederStatusCard" class="feeder-card" hidden>
+        <div class="feeder-title">
+          <span id="feederCardTitleText">🧩 前置半成品庫存狀態（各需 1 件）：</span>
+          <span id="kitSummaryBadge"></span>
+        </div>
+        <div id="feederChips" class="feeder-chips-container"></div>
+      </div>
+
+      <div class="init-hint" id="manualHintText">💡 提示：若現場有預發初始備料，可點擊 [+] 增加備用套數。</div>
+    </section>
+
+    <!-- 5. 作業紀錄 -->
+    <section class="card t-card" id="historyCard">
+      <div class="history-title">
+        <span>📋 本工站作業紀錄</span>
+        <span class="t-muted" id="cycleTotalBadge">累計完成：0 件</span>
+      </div>
+      <div class="history-list" id="historyList">
+        <div class="t-empty">尚未開始作業</div>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/sb.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="js/timer.js"></script>
+</body>
+</html>

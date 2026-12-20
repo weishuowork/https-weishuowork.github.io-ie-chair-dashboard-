@@ -1,0 +1,20 @@
+/* 管理中心（IEAdmin）樣式 */
+#view-admin .ad-target{margin-top:4px;gap:12px}
+#view-admin .ad-modebar{margin-top:10px;gap:12px;align-items:center}
+#view-admin .ad-sep{display:inline-block;width:1px;height:22px;background:var(--border)}
+#view-admin .ad-busy{color:var(--accent)}
+#view-admin .ad-danger{border-top:3px solid var(--bad)}
+#view-admin .ad-btn-danger{color:var(--bad);border-color:var(--bad)}
+#view-admin .ad-btn-danger:hover:not(:disabled){background:var(--bad);color:#fff;border-color:var(--bad)}
+#view-admin .ad-btn-danger.strong{background:color-mix(in srgb,var(--bad) 12%,var(--surface));font-weight:700}
+.ad-mask{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:70;display:flex;align-items:flex-start;justify-content:center;padding:6vh 12px;overflow:auto}
+.ad-modal{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--r);box-shadow:0 20px 60px rgba(0,0,0,.3);padding:16px 18px;width:min(760px,100%)}
+.ad-modal h3{margin:0 0 6px;font-size:16px}
+.ad-modal code{background:var(--surface2);padding:1px 5px;border-radius:5px;font-size:12px;word-break:break-all}
+.ad-grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0}
+.ad-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap}
+.ad-linklist{max-height:56vh;overflow:auto;display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.ad-linkrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 8px;background:var(--surface2);border:1px solid var(--border);border-radius:10px}
+.ad-linkrow input{flex:1;min-width:200px;font-size:12px}
+.ad-linkrow a.btn{text-decoration:none}
+@media(max-width:600px){.ad-grid3{grid-template-columns:1fr}}

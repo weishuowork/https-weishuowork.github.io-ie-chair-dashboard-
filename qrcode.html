@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IE Chair · 工站 QR Code 桌牌產生器</title>
+<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/qrcode.css">
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+</head>
+<body class="qr-page">
+<div class="qr-wrap">
+
+  <div class="card no-print">
+    <div class="card-head">
+      <h1 class="qr-title">工站 QR Code 桌牌產生器</h1>
+      <a id="backBtn" class="btn" href="index.html">返回主監控看板</a>
+    </div>
+
+    <div id="dbNotice" class="err-card" hidden>尚未設定資料庫（js/config.js）。仍可使用預設工站 ST01–ST07 產生並列印 QR Code，但流程、場次與工站限制無法與雲端同步。</div>
+
+    <div id="qrSystemModeBanner" class="mode-banner test">
+      <div class="mode-left">
+        <span class="muted">目前全線實作模式：</span>
+        <span id="qrModeBadgeText" class="mode-badge"></span>
+        <label class="field">檢視流程場次
+          <select id="qrViewRoundSelect" aria-label="檢視流程場次">
+            <option value="AUTO">自動跟隨目前場次</option>
+            <option value="OFFICIAL">正式實作 (評分)</option>
+            <option value="1">第 1 次測試</option><option value="2">第 2 次測試</option>
+            <option value="3">第 3 次測試</option><option value="4">第 4 次測試</option>
+            <option value="5">第 5 次測試</option><option value="6">第 6 次測試</option>
+            <option value="7">第 7 次測試</option><option value="8">第 8 次測試</option>
+            <option value="9">第 9 次測試</option><option value="10">第 10 次測試</option>
+          </select>
+        </label>
+      </div>
+      <span class="small muted">各次測試可有不同流程與上線工站數；同工站代號的紙本桌牌通用，不必重印。</span>
+    </div>
+
+    <div class="form-group">
+      <label for="baseUrl">計時頁面網址（自動使用本站同目錄的 timer.html）</label>
+      <input type="text" id="baseUrl" class="readonly-input" readonly disabled>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label id="groupSelectLabel" for="groupSelect">組別 (Group)</label>
+        <select id="groupSelect"></select>
+      </div>
+      <div class="form-group">
+        <label for="stationSelect">工站 (Station)</label>
+        <select id="stationSelect"></select>
+      </div>
+    </div>
+
+    <div class="parts-box">
+      <div class="card-head">
+        <div>
+          <strong><span id="currentGroupLabel" class="accent"></span> 各工站生產料號設定（各組獨立儲存）</strong>
+          <span id="stationCountInfo" class="ok small"></span>
+          <div class="small muted">每個組別與工站可獨立設定料號，並依該組流程圖自動顯示上線工站。</div>
+        </div>
+        <div class="ctrl">
+          <button id="copyToAllGroupsBtn" type="button" class="btn small">複製此組料號到所有組別</button>
+          <span id="lockStatusBadge" class="small muted"></span>
+          <button id="lockPartBtn" type="button" class="btn primary small"></button>
+        </div>
+      </div>
+      <div id="stationPartsGrid" class="parts-grid"></div>
+      <div id="lockHintText" class="hint"></div>
+    </div>
+
+    <div class="btn-group">
+      <button class="btn primary" id="genSingleBtn" type="button">產生此工站 QR Code</button>
+      <button class="btn primary" id="genAllBtn" type="button">產生本組全部工站（列印桌牌）</button>
+    </div>
+
+    <div id="singleResult" hidden>
+      <h3 id="qrTitle" class="single-title"></h3>
+      <div id="qrcode"></div>
+      <div id="urlBox"></div>
+      <div class="btn-group center">
+        <a id="directLinkBtn" class="btn primary" target="_blank" rel="noopener">直接開啟計時頁</a>
+        <button class="btn" id="downloadImgBtn" type="button">下載 QR 圖片</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="batchPrintArea" hidden>
+    <div class="card-head">
+      <h2 id="batchTitle" class="qr-h2">本組全工站 QR Code 桌牌</h2>
+      <button class="btn primary no-print" id="printBtn" type="button">列印此頁 (Ctrl + P)</button>
+    </div>
+    <div class="station-grid" id="stationGrid"></div>
+  </div>
+
+</div>
+<script src="js/config.js"></script>
+<script src="js/sb.js"></script>
+<script src="js/qrcode.js"></script>
+</body>
+</html>
